@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install:*)",
+      "Bash(python3 -m py_compile:*)",
+      "Bash(python3:*)",
+      "Bash(while read file)",
+      "Bash(do cp \"$file\" \"/home/nzhang/projects/organize-books/test_source/\")",
+      "Bash(done)",
+      "Bash(xargs:*)",
+      "Bash(ls:*)",
+      "Bash(python:*)",
+      "Bash(pkill:*)"
+    ]
+  }
+}
