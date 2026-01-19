@@ -1,30 +1,75 @@
 # Book Organizer Dashboard
 
-A modern web interface for organizing e-books by subject and author. This application provides a React-based dashboard to control the Python book organization scripts with real-time monitoring and statistics.
+A modern web interface for organizing e-books by subject, author, and publisher. This application provides a React-based dashboard to control the Python book organization scripts with real-time monitoring and statistics.
 
 ## Features
 
 - **Control Panel**: Start organization or reprocess operations with dry-run mode
+- **Directory Configuration**: Choose source and target directories through the web UI
 - **Real-time Logs**: WebSocket-based live log streaming with error highlighting
 - **Statistics Dashboard**: Visual breakdown of organized files by subject, author count, and efficiency metrics
 - **Directory Tree**: Interactive visualization of the organized directory structure
+- **Publisher-based Organization**: Organizes as `Publisher/Subject/Author` when publisher metadata is available
+- **Parallel Duplicate Detection**: Fast duplicate detection using multiple CPU cores
 - **Responsive Design**: Works on desktop and tablet devices
 
-## Quick Start
+## Development Environment
 
-1. **Install dependencies:**
+### ⚠️ IMPORTANT - Always Use Conda Environment
+
+This project uses a dedicated conda environment to avoid package conflicts. **Always activate the `organize-books` conda environment before development work.**
+
+### Quick Setup
+
+Run the setup script to create and configure the conda environment:
+
+```bash
+./setup-dev.sh
+```
+
+### Manual Setup
+
+1. **Create conda environment:**
+   ```bash
+   conda create -n organize-books python=3.11 -y
+   conda activate organize-books
+   ```
+
+2. **Install Python dependencies:**
    ```bash
    pip install -r requirements.txt
+   ```
+
+3. **Install Node.js dependencies:**
+   ```bash
    npm run install-all
    ```
 
-2. **Start the dashboard:**
+### Development Workflow
+
+Always activate the conda environment before starting development:
+
+```bash
+# Activate the environment
+conda activate organize-books
+
+# Start the application
+npm run dev
+```
+
+**⚠️ Remember**: Never skip activating the conda environment! The project depends on specific package versions that are managed in the conda environment.
+
+## Quick Start
+
+1. **Setup (first time only):**
    ```bash
-   npm run dev
+   ./setup-dev.sh
    ```
-   Or use the script:
+
+2. **Activate environment and start:**
    ```bash
-   ./start.sh
+   conda activate organize-books
+   npm run dev
    ```
 
 3. **Open browser:** http://localhost:5173

@@ -18,12 +18,36 @@ const ORGANIZE_SCRIPT = path.join(PROJECT_ROOT, 'organize_books.py');
 const REPROCESS_SCRIPT = path.join(PROJECT_ROOT, 'reprocess_unknown.py');
 const CONFIG_FILE = path.join(PROJECT_ROOT, 'config.py');
 const LOG_FILE = path.join(PROJECT_ROOT, 'organize_books.log');
-const SOURCE_DIR = '/mnt/c/Books/unprocessed';
-const TARGET_DIR = '/mnt/c/Books/organized';
+const SERVER_CONFIG_FILE = path.join(PROJECT_ROOT, '.server-config.json');
 
-// Store active processes
+// Store active processes and config
 let activeProcess = null;
 let logClients = new Set();
+
+// Load or initialize server configuration
+let serverConfig = {
+  sourceDir: '/mnt/c/Books/unprocessed',
+  targetDir: '/mnt/c/Books/organized'
+};
+
+// Load config from file if it exists
+if (fs.existsSync(SERVER_CONFIG_FILE)) {
+  try {
+    const configData = fs.readFileSync(SERVER_CONFIG_FILE, 'utf8');
+    serverConfig = JSON.parse(configData);
+  } catch (error) {
+    console.error('Failed to load server config:', error);
+  }
+}
+
+// Helper to save server configuration
+function saveServerConfig() {
+  try {
+    fs.writeFileSync(SERVER_CONFIG_FILE, JSON.stringify(serverConfig, null, 2));
+  } catch (error) {
+    console.error('Failed to save server config:', error);
+  }
+}
 
 // WebSocket server for real-time logs
 const wss = new WebSocket.Server({ port: 3002 });
@@ -135,9 +159,49 @@ function runPythonScript(scriptPath, args = [], callback) {
 app.get('/api/status', (req, res) => {
   res.json({
     isRunning: activeProcess !== null,
-    sourceDir: SOURCE_DIR,
-    targetDir: TARGET_DIR,
+    sourceDir: serverConfig.sourceDir,
+    targetDir: serverConfig.targetDir,
     lastRun: getLastRunStats()
+  });
+});
+
+// Get current directory configuration
+app.get('/api/directories', (req, res) => {
+  res.json({
+    sourceDir: serverConfig.sourceDir,
+    targetDir: serverConfig.targetDir
+  });
+});
+
+// Update directory configuration
+app.post('/api/directories', (req, res) => {
+  const { sourceDir, targetDir } = req.body;
+
+  // Validate paths
+  if (sourceDir) {
+    if (!fs.existsSync(sourceDir)) {
+      return res.status(400).json({ error: 'Source directory does not exist' });
+    }
+    serverConfig.sourceDir = sourceDir;
+  }
+
+  if (targetDir) {
+    // Create target directory if it doesn't exist
+    if (!fs.existsSync(targetDir)) {
+      try {
+        fs.mkdirSync(targetDir, { recursive: true });
+      } catch (error) {
+        return res.status(400).json({ error: 'Failed to create target directory' });
+      }
+    }
+    serverConfig.targetDir = targetDir;
+  }
+
+  saveServerConfig();
+
+  res.json({
+    sourceDir: serverConfig.sourceDir,
+    targetDir: serverConfig.targetDir
   });
 });
 
@@ -199,7 +263,7 @@ app.get('/api/stats', (req, res) => {
 
 app.get('/api/directory-structure', (req, res) => {
   try {
-    const structure = getDirectoryStructure(TARGET_DIR);
+    const structure = getDirectoryStructure(serverConfig.targetDir);
     res.json(structure);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -235,19 +299,19 @@ function getLastRunStats() {
 
 function getOrganizationStats() {
   const stats = {
-    sourceDir: SOURCE_DIR,
-    targetDir: TARGET_DIR,
+    sourceDir: serverConfig.sourceDir,
+    targetDir: serverConfig.targetDir,
     subjects: {},
     totalFiles: 0,
     unknownFiles: 0
   };
 
   try {
-    if (fs.existsSync(TARGET_DIR)) {
-      const subjects = fs.readdirSync(TARGET_DIR);
+    if (fs.existsSync(serverConfig.targetDir)) {
+      const subjects = fs.readdirSync(serverConfig.targetDir);
 
       subjects.forEach(subject => {
-        const subjectPath = path.join(TARGET_DIR, subject);
+        const subjectPath = path.join(serverConfig.targetDir, subject);
         if (fs.statSync(subjectPath).isDirectory()) {
           const authors = fs.readdirSync(subjectPath);
           let subjectFileCount = 0;
@@ -277,8 +341,8 @@ function getOrganizationStats() {
     }
 
     // Count files in source directory
-    if (fs.existsSync(SOURCE_DIR)) {
-      const sourceFiles = fs.readdirSync(SOURCE_DIR).filter(f =>
+    if (fs.existsSync(serverConfig.sourceDir)) {
+      const sourceFiles = fs.readdirSync(serverConfig.sourceDir).filter(f =>
         f.endsWith('.epub') || f.endsWith('.pdf') || f.endsWith('.mobi') ||
         f.endsWith('.azw3') || f.endsWith('.djvu') || f.endsWith('.txt') || f.endsWith('.rar')
       );

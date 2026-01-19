@@ -3,6 +3,7 @@ import ControlPanel from './components/ControlPanel';
 import LogDisplay from './components/LogDisplay';
 import StatsDashboard from './components/StatsDashboard';
 import DirectoryTree from './components/DirectoryTree';
+import DirectorySelector from './components/DirectorySelector';
 import type { LogEntry, OrganizationStats, ProcessStatus, DirectoryNode } from './types';
 import { BookOpen, Database, Cpu } from 'lucide-react';
 
@@ -211,6 +212,13 @@ function App() {
     URL.revokeObjectURL(url);
   }, [logs]);
 
+  const handleDirectoriesChange = useCallback(() => {
+    // Refresh data when directories change
+    fetchStatus();
+    fetchStats();
+    fetchDirectoryStructure();
+  }, [fetchStatus, fetchStats, fetchDirectoryStructure]);
+
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
       <header className="mb-8">
@@ -235,6 +243,8 @@ function App() {
           </div>
         </div>
       </header>
+
+      <DirectorySelector onDirectoriesChange={handleDirectoriesChange} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <div className="lg:col-span-2">
